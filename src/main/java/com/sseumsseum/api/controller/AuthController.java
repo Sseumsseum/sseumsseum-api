@@ -41,21 +41,21 @@ public class AuthController {
 
     @PostMapping("/signup")
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signupRequest) {
-        if (userRepository.existsByUsername(signupRequest.getUsername())) {
-            Map<String, String> body = new HashMap<>();
-            body.put("message", "이미 사용 중인 사용자 이름입니다.");
-            return ResponseEntity.badRequest().body(body);
-        }
-
         if (userRepository.existsByEmail(signupRequest.getEmail())) {
             Map<String, String> body = new HashMap<>();
             body.put("message", "이미 사용 중인 이메일입니다.");
             return ResponseEntity.badRequest().body(body);
         }
 
+        if (userRepository.existsByNickname(signupRequest.getNickname())) {
+            Map<String, String> body = new HashMap<>();
+            body.put("message", "이미 사용 중인 닉네임입니다.");
+            return ResponseEntity.badRequest().body(body);
+        }
+
         var newUser = userDetailsService.createUser(signupRequest);
-        String token = tokenProvider.generateToken(newUser.getUsername());
-        return ResponseEntity.ok(new AuthResponse(token, newUser.getUsername()));
+        String token = tokenProvider.generateToken(newUser.getEmail());
+        return ResponseEntity.ok(new AuthResponse(token, newUser.getNickname()));
     }
 
     @PostMapping("/login")
@@ -64,6 +64,8 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String token = tokenProvider.generateToken(authentication.getName());
-        return ResponseEntity.ok(new AuthResponse(token, authentication.getName()));
+
+        var user = userRepository.findByEmail(loginRequest.getEmail()).orElseThrow();
+        return ResponseEntity.ok(new AuthResponse(token, user.getNickname()));
     }
 }

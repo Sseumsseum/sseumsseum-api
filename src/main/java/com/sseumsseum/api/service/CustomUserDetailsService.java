@@ -26,19 +26,19 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
-        User user = userRepository.findByUsername(usernameOrEmail)
-                .or(() -> userRepository.findByEmail(usernameOrEmail))
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with username or email: " + usernameOrEmail));
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 
         GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_USER");
-        return new org.springframework.security.core.userdetails.User(user.getUsername(), user.getPassword(), Collections.singleton(authority));
+        String password = user.getPassword() != null ? user.getPassword() : "";
+        return new org.springframework.security.core.userdetails.User(user.getEmail(), password, Collections.singleton(authority));
     }
 
     public User createUser(SignupRequest signupRequest) {
         User user = User.builder()
-                .username(signupRequest.getUsername())
                 .email(signupRequest.getEmail())
+                .nickname(signupRequest.getNickname())
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .build();
         return userRepository.save(user);
