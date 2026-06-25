@@ -53,7 +53,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(body);
         }
 
-        var newUser = userDetailsService.createUser(signupRequest);
+        var newUser = userDetailsService.createMember(signupRequest);
         String token = tokenProvider.generateToken(newUser.getEmail());
         return ResponseEntity.ok(new AuthResponse(token, newUser.getNickname()));
     }

@@ -1,5 +1,6 @@
 package com.sseumsseum.api.service;
 
+import com.sseumsseum.api.model.Member;
 import java.util.Collections;
 
 import org.springframework.security.core.GrantedAuthority;
@@ -10,7 +11,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.sseumsseum.api.model.User;
 import com.sseumsseum.api.payload.SignupRequest;
 import com.sseumsseum.api.repository.UserRepository;
 
@@ -27,20 +27,20 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+        Member member = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("Member not found: " + email));
 
         GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_USER");
-        String password = user.getPassword() != null ? user.getPassword() : "";
-        return new org.springframework.security.core.userdetails.User(user.getEmail(), password, Collections.singleton(authority));
+        String password = member.getPassword() != null ? member.getPassword() : "";
+        return new org.springframework.security.core.userdetails.User(member.getEmail(), password, Collections.singleton(authority));
     }
 
-    public User createUser(SignupRequest signupRequest) {
-        User user = User.builder()
+    public Member createMember(SignupRequest signupRequest) {
+        Member member = Member.builder()
                 .email(signupRequest.getEmail())
                 .nickname(signupRequest.getNickname())
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .build();
-        return userRepository.save(user);
+        return userRepository.save(member);
     }
 }
