@@ -1,4 +1,4 @@
-package com.sseumsseum.api.payload;
+package com.sseumsseum.api.auth.dto;
 
 import lombok.Getter;
 import lombok.Setter;

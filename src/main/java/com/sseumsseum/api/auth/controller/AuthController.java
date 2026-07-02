@@ -1,9 +1,4 @@
-package com.sseumsseum.api.controller;
-
-import java.util.HashMap;
-import java.util.Map;
-
-import jakarta.validation.Valid;
+package com.sseumsseum.api.auth.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,23 +10,27 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.sseumsseum.api.payload.AuthResponse;
-import com.sseumsseum.api.payload.LoginRequest;
-import com.sseumsseum.api.payload.SignupRequest;
-import com.sseumsseum.api.repository.UserRepository;
+import com.sseumsseum.api.auth.dto.AuthResponse;
+import com.sseumsseum.api.auth.dto.LoginRequest;
+import com.sseumsseum.api.auth.dto.SignupRequest;
+import com.sseumsseum.api.auth.service.CustomUserDetailsService;
+import com.sseumsseum.api.common.ApiResponse;
+import com.sseumsseum.api.member.entity.Member;
+import com.sseumsseum.api.member.repository.MemberRepository;
 import com.sseumsseum.api.security.JwtTokenProvider;
-import com.sseumsseum.api.service.CustomUserDetailsService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
-    private final UserRepository userRepository;
+    private final MemberRepository userRepository;
     private final CustomUserDetailsService userDetailsService;
     private final JwtTokenProvider tokenProvider;
 
-    public AuthController(AuthenticationManager authenticationManager, UserRepository userRepository,
+    public AuthController(AuthenticationManager authenticationManager, MemberRepository userRepository,
             CustomUserDetailsService userDetailsService, JwtTokenProvider tokenProvider) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
@@ -40,32 +39,31 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signupRequest) {
+    public ResponseEntity<ApiResponse<AuthResponse>> registerUser(@Valid @RequestBody SignupRequest signupRequest) {
         if (userRepository.existsByEmail(signupRequest.getEmail())) {
-            Map<String, String> body = new HashMap<>();
-            body.put("message", "이미 사용 중인 이메일입니다.");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(ApiResponse.failure("이미 사용 중인 이메일입니다."));
         }
 
         if (userRepository.existsByNickname(signupRequest.getNickname())) {
-            Map<String, String> body = new HashMap<>();
-            body.put("message", "이미 사용 중인 닉네임입니다.");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(ApiResponse.failure("이미 사용 중인 닉네임입니다."));
         }
 
-        var newUser = userDetailsService.createMember(signupRequest);
+        Member newUser = userDetailsService.createMember(signupRequest);
         String token = tokenProvider.generateToken(newUser.getEmail());
-        return ResponseEntity.ok(new AuthResponse(token, newUser.getNickname()));
+        AuthResponse authResponse = new AuthResponse(token, newUser.getNickname());
+        return ResponseEntity
+                .ok(ApiResponse.success("회원가입이 성공적으로 완료되었습니다.", authResponse));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResponse<AuthResponse>> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String token = tokenProvider.generateToken(authentication.getName());
 
-        var user = userRepository.findByEmail(loginRequest.getEmail()).orElseThrow();
-        return ResponseEntity.ok(new AuthResponse(token, user.getNickname()));
+        Member user = userRepository.findByEmail(loginRequest.getEmail()).orElseThrow();
+        AuthResponse authResponse = new AuthResponse(token, user.getNickname());
+        return ResponseEntity.ok(ApiResponse.success("로그인에 성공했습니다.", authResponse));
     }
 }

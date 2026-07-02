@@ -1,4 +1,4 @@
-package com.sseumsseum.api.model;
+package com.sseumsseum.api.member.entity;
 
 import java.time.LocalDateTime;
 

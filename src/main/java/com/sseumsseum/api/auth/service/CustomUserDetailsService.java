@@ -1,6 +1,5 @@
-package com.sseumsseum.api.service;
+package com.sseumsseum.api.auth.service;
 
-import com.sseumsseum.api.model.Member;
 import java.util.Collections;
 
 import org.springframework.security.core.GrantedAuthority;
@@ -11,16 +10,17 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.sseumsseum.api.payload.SignupRequest;
-import com.sseumsseum.api.repository.UserRepository;
+import com.sseumsseum.api.auth.dto.SignupRequest;
+import com.sseumsseum.api.member.entity.Member;
+import com.sseumsseum.api.member.repository.MemberRepository;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
-    private final UserRepository userRepository;
+    private final MemberRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public CustomUserDetailsService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public CustomUserDetailsService(MemberRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -32,7 +32,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_USER");
         String password = member.getPassword() != null ? member.getPassword() : "";
-        return new org.springframework.security.core.userdetails.User(member.getEmail(), password, Collections.singleton(authority));
+        return new org.springframework.security.core.userdetails.User(member.getEmail(), password,
+                Collections.singleton(authority));
     }
 
     public Member createMember(SignupRequest signupRequest) {

@@ -1,13 +1,14 @@
-package com.sseumsseum.api.repository;
+package com.sseumsseum.api.member.repository;
 
-import com.sseumsseum.api.model.Member;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import com.sseumsseum.api.member.entity.Member;
+
 @Repository
-public interface UserRepository extends JpaRepository<Member, Long> {
+public interface MemberRepository extends JpaRepository<Member, Long> {
 
     Optional<Member> findByEmail(String email);
 
