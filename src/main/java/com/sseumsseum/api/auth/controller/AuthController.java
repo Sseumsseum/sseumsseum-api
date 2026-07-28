@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sseumsseum.api.auth.dto.AuthResponse;
 import com.sseumsseum.api.auth.dto.LoginRequest;
+import com.sseumsseum.api.auth.dto.RefreshRequest;
+import com.sseumsseum.api.auth.dto.RefreshResponse;
 import com.sseumsseum.api.auth.dto.SignupRequest;
 import com.sseumsseum.api.auth.service.AuthService;
 import com.sseumsseum.api.common.ApiResponse;
@@ -31,5 +33,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> authenticateUser(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.success("로그인에 성공했습니다.", authService.login(request)));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<RefreshResponse>> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("토큰이 재발급되었습니다.", authService.refresh(request)));
     }
 }

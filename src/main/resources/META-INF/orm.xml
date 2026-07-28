@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_0.xsd"
+                  version="3.0">
+
+    <named-query name="Ledger.findFeed">
+        <query>
+            SELECT l FROM Ledger l JOIN FETCH l.member JOIN FETCH l.category
+            WHERE l.feedYn = true AND l.isDeleted = false
+            AND (:cursorDate IS NULL OR l.date &lt; :cursorDate OR (l.date = :cursorDate AND l.idx &lt; :cursorIdx))
+            ORDER BY l.date DESC, l.idx DESC
+        </query>
+    </named-query>
+
+    <named-query name="Ledger.findFeedDetail">
+        <query>
+            SELECT l FROM Ledger l JOIN FETCH l.member JOIN FETCH l.category
+            WHERE l.idx = :idx AND l.feedYn = true AND l.isDeleted = false
+        </query>
+    </named-query>
+
+    <named-query name="Comment.countByLedgerIdxIn">
+        <query>
+            SELECT c.ledger.idx, COUNT(c) FROM Comment c WHERE c.ledger.idx IN :ledgerIdxList GROUP BY c.ledger.idx
+        </query>
+    </named-query>
+
+    <named-query name="Comment.findAllByLedgerId">
+        <query>
+            SELECT c FROM Comment c JOIN FETCH c.member WHERE c.ledger.idx = :ledgerIdx ORDER BY c.createdAt ASC
+        </query>
+    </named-query>
+
+    <named-query name="Comment.findTopLevel">
+        <query>
+            SELECT c FROM Comment c JOIN FETCH c.member
+            WHERE c.ledger.idx = :ledgerIdx AND c.parentComment IS NULL
+            AND (:cursor IS NULL OR c.idx &gt; :cursor)
+            ORDER BY c.idx ASC
+        </query>
+    </named-query>
+
+    <named-query name="Comment.findByParentIds">
+        <query>
+            SELECT c FROM Comment c JOIN FETCH c.member WHERE c.parentComment.idx IN :parentIdxList ORDER BY c.idx ASC
+        </query>
+    </named-query>
+
+    <named-query name="Heart.countByLedgerIdxIn">
+        <query>
+            SELECT h.ledger.idx, COUNT(h) FROM Heart h WHERE h.ledger.idx IN :ledgerIdxList GROUP BY h.ledger.idx
+        </query>
+    </named-query>
+
+    <named-query name="Heart.findHeartedLedgerIds">
+        <query>
+            SELECT h.ledger.idx FROM Heart h WHERE h.member.idx = :memberIdx AND h.ledger.idx IN :ledgerIdxList
+        </query>
+    </named-query>
+
+    <named-query name="Heart.countByLedger">
+        <query>
+            SELECT COUNT(h) FROM Heart h WHERE h.ledger.idx = :ledgerIdx
+        </query>
+    </named-query>
+
+    <named-query name="Heart.existsHearted">
+        <query>
+            SELECT CASE WHEN COUNT(h) &gt; 0 THEN true ELSE false END
+            FROM Heart h WHERE h.ledger.idx = :ledgerIdx AND h.member.idx = :memberIdx
+        </query>
+    </named-query>
+
+    <named-query name="CommentHeart.countByCommentIdxIn">
+        <query>
+            SELECT ch.comment.idx, COUNT(ch) FROM CommentHeart ch WHERE ch.comment.idx IN :commentIdxList GROUP BY ch.comment.idx
+        </query>
+    </named-query>
+
+    <named-query name="CommentHeart.findHeartedCommentIds">
+        <query>
+            SELECT ch.comment.idx FROM CommentHeart ch WHERE ch.member.idx = :memberIdx AND ch.comment.idx IN :commentIdxList
+        </query>
+    </named-query>
+
+    <named-query name="CommentHeart.deleteByCommentIds">
+        <query>
+            DELETE FROM CommentHeart ch WHERE ch.comment.idx IN :commentIdxList
+        </query>
+    </named-query>
+
+    <named-query name="LedgerImage.findByLedgerImages">
+        <query>
+            SELECT li FROM LedgerImage li WHERE li.ledger.idx IN :ledgerIdxList ORDER BY li.idx ASC
+        </query>
+    </named-query>
+
+    <named-query name="LedgerImage.findByLedgerImage">
+        <query>
+            SELECT li FROM LedgerImage li WHERE li.ledger.idx = :ledgerIdx ORDER BY li.idx ASC
+        </query>
+    </named-query>
+
+    <named-query name="Category.findByGroupType">
+        <query>
+            SELECT c FROM Category c
+            WHERE c.groupType = :groupType AND (c.member IS NULL OR c.member.idx = :memberIdx)
+            ORDER BY c.idx
+        </query>
+    </named-query>
+
+</entity-mappings>
