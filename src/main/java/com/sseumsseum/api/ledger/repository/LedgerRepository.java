@@ -14,7 +14,7 @@ import com.sseumsseum.api.ledger.entity.Ledger;
 @Repository
 public interface LedgerRepository extends JpaRepository<Ledger, Long> {
 
-    List<Ledger> findFeed(@Param("cursorDate") LocalDateTime cursorDate, @Param("cursorIdx") Long cursorIdx, Pageable pageable);
+    List<Ledger> findFeed(@Param("cursorDate") LocalDateTime cursorDate, @Param("cursorIdx") Long cursorIdx, @Param("memberIdx") Long memberIdx, Pageable pageable);
 
     Optional<Ledger> findFeedDetail(@Param("idx") Long idx);
 

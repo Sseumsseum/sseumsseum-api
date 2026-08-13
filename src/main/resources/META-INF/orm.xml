@@ -9,6 +9,7 @@
             SELECT l FROM Ledger l JOIN FETCH l.member JOIN FETCH l.category
             WHERE l.feedYn = true AND l.isDeleted = false
             AND (:cursorDate IS NULL OR l.date &lt; :cursorDate OR (l.date = :cursorDate AND l.idx &lt; :cursorIdx))
+            AND NOT EXISTS (SELECT 1 FROM FeedHide fh WHERE fh.ledger = l AND fh.member.idx = :memberIdx)
             ORDER BY l.date DESC, l.idx DESC
         </query>
     </named-query>
@@ -47,46 +48,40 @@
         </query>
     </named-query>
 
-    <named-query name="Heart.countByLedgerIdxIn">
+    <named-query name="Heart.countByTargetIdxIn">
         <query>
-            SELECT h.ledger.idx, COUNT(h) FROM Heart h WHERE h.ledger.idx IN :ledgerIdxList GROUP BY h.ledger.idx
+            SELECT h.targetIdx, COUNT(h) FROM Heart h WHERE h.tableType = :tableType AND h.targetIdx IN :targetIdxList GROUP BY h.targetIdx
         </query>
     </named-query>
 
-    <named-query name="Heart.findHeartedLedgerIds">
+    <named-query name="Heart.findHeartedTargetIds">
         <query>
-            SELECT h.ledger.idx FROM Heart h WHERE h.member.idx = :memberIdx AND h.ledger.idx IN :ledgerIdxList
+            SELECT h.targetIdx FROM Heart h WHERE h.tableType = :tableType AND h.member.idx = :memberIdx AND h.targetIdx IN :targetIdxList
         </query>
     </named-query>
 
-    <named-query name="Heart.countByLedger">
+    <named-query name="Heart.countByTarget">
         <query>
-            SELECT COUNT(h) FROM Heart h WHERE h.ledger.idx = :ledgerIdx
+            SELECT COUNT(h) FROM Heart h WHERE h.tableType = :tableType AND h.targetIdx = :targetIdx
         </query>
     </named-query>
 
     <named-query name="Heart.existsHearted">
         <query>
             SELECT CASE WHEN COUNT(h) &gt; 0 THEN true ELSE false END
-            FROM Heart h WHERE h.ledger.idx = :ledgerIdx AND h.member.idx = :memberIdx
+            FROM Heart h WHERE h.tableType = :tableType AND h.targetIdx = :targetIdx AND h.member.idx = :memberIdx
         </query>
     </named-query>
 
-    <named-query name="CommentHeart.countByCommentIdxIn">
+    <named-query name="Heart.deleteHearted">
         <query>
-            SELECT ch.comment.idx, COUNT(ch) FROM CommentHeart ch WHERE ch.comment.idx IN :commentIdxList GROUP BY ch.comment.idx
+            DELETE FROM Heart h WHERE h.tableType = :tableType AND h.targetIdx = :targetIdx AND h.member.idx = :memberIdx
         </query>
     </named-query>
 
-    <named-query name="CommentHeart.findHeartedCommentIds">
+    <named-query name="Heart.deleteByTargetIds">
         <query>
-            SELECT ch.comment.idx FROM CommentHeart ch WHERE ch.member.idx = :memberIdx AND ch.comment.idx IN :commentIdxList
-        </query>
-    </named-query>
-
-    <named-query name="CommentHeart.deleteByCommentIds">
-        <query>
-            DELETE FROM CommentHeart ch WHERE ch.comment.idx IN :commentIdxList
+            DELETE FROM Heart h WHERE h.tableType = :tableType AND h.targetIdx IN :targetIdxList
         </query>
     </named-query>
 
@@ -99,6 +94,28 @@
     <named-query name="LedgerImage.findByLedgerImage">
         <query>
             SELECT li FROM LedgerImage li WHERE li.ledger.idx = :ledgerIdx ORDER BY li.idx ASC
+        </query>
+    </named-query>
+
+    <named-query name="FeedHide.existsHidden">
+        <query>
+            SELECT CASE WHEN COUNT(fh) &gt; 0 THEN true ELSE false END
+            FROM FeedHide fh WHERE fh.ledger.idx = :ledgerIdx AND fh.member.idx = :memberIdx
+        </query>
+    </named-query>
+
+    <named-query name="FeedHide.deleteHidden">
+        <query>
+            DELETE FROM FeedHide fh WHERE fh.ledger.idx = :ledgerIdx AND fh.member.idx = :memberIdx
+        </query>
+    </named-query>
+
+    <named-query name="Notification.findList">
+        <query>
+            SELECT n FROM Notification n JOIN FETCH n.fromMember
+            WHERE n.member.idx = :memberIdx
+            AND (:cursor IS NULL OR n.idx &lt; :cursor)
+            ORDER BY n.idx DESC
         </query>
     </named-query>
 

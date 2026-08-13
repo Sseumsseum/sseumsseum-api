@@ -9,9 +9,13 @@ public class RefreshResponse {
 
     private String accessToken;
     private String refreshToken;
+    private String nickname;
+    private String profileImg;
 
-    public RefreshResponse(String accessToken, String refreshToken) {
+    public RefreshResponse(String accessToken, String refreshToken, String nickname, String profileImg) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
+        this.nickname = nickname;
+        this.profileImg = profileImg;
     }
 }

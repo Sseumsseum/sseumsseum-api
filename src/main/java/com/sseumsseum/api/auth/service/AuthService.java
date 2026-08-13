@@ -48,7 +48,7 @@ public class AuthService {
         String accessToken = tokenProvider.generateAccessToken(member.getEmail());
         String refreshToken = tokenProvider.generateRefreshToken(member.getEmail());
 
-        return new AuthResponse(accessToken, refreshToken, member.getNickname());
+        return new AuthResponse(accessToken, refreshToken, member.getNickname(), member.getProfileImg());
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -68,7 +68,7 @@ public class AuthService {
         String accessToken = tokenProvider.generateAccessToken(authentication.getName());
         String refreshToken = tokenProvider.generateRefreshToken(authentication.getName());
 
-        return new AuthResponse(accessToken, refreshToken, member.getNickname());
+        return new AuthResponse(accessToken, refreshToken, member.getNickname(), member.getProfileImg());
     }
 
     public RefreshResponse refresh(RefreshRequest request) {
@@ -81,6 +81,6 @@ public class AuthService {
         Member member = memberRepository.findByEmail(email).orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
         String newAccessToken = tokenProvider.generateAccessToken(member.getEmail());
 
-        return new RefreshResponse(newAccessToken, refreshToken);
+        return new RefreshResponse(newAccessToken, refreshToken, member.getNickname(), member.getProfileImg());
     }
 }

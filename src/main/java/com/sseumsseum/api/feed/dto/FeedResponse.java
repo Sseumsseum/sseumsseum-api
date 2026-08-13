@@ -3,6 +3,7 @@ package com.sseumsseum.api.feed.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sseumsseum.api.ledger.entity.Ledger;
 import com.sseumsseum.api.member.entity.Member;
 
@@ -20,11 +21,17 @@ public class FeedResponse {
     private Integer amount;
     private String category;
     private LocalDateTime date;
+    private String memo;
     private Writer writer;
     private Long heartCount;
     private boolean isHearted;
     private Long commentCount;
     private List<String> images;
+
+    @JsonProperty("isHearted")
+    public boolean isHearted() {
+        return isHearted;
+    }
 
     public static FeedResponse of(Ledger ledger, long heartCount, boolean isHearted, long commentCount, List<String> images) {
         return FeedResponse.builder()
@@ -33,6 +40,7 @@ public class FeedResponse {
                 .amount(Boolean.TRUE.equals(ledger.getAmountPublicYn()) ? ledger.getAmount() : null)
                 .category(ledger.getCategory().getName())
                 .date(ledger.getDate())
+                .memo(ledger.getMemo())
                 .writer(Writer.from(ledger.getMember()))
                 .heartCount(heartCount)
                 .isHearted(isHearted)

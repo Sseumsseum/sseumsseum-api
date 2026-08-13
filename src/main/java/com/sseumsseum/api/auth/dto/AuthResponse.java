@@ -11,10 +11,12 @@ public class AuthResponse {
     private String refreshToken;
     private String tokenType = "Bearer";
     private String nickname;
+    private String profileImg;
 
-    public AuthResponse(String accessToken, String refreshToken, String nickname) {
+    public AuthResponse(String accessToken, String refreshToken, String nickname, String profileImg) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
         this.nickname = nickname;
+        this.profileImg = profileImg;
     }
 }

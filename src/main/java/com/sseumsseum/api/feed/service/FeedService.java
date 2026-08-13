@@ -18,14 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sseumsseum.api.common.BusinessException;
 import com.sseumsseum.api.common.ErrorCode;
+import com.sseumsseum.api.common.TargetType;
 import com.sseumsseum.api.feed.dto.CommentCreateRequest;
 import com.sseumsseum.api.feed.dto.CommentCreateResponse;
 import com.sseumsseum.api.feed.dto.CommentResponse;
 import com.sseumsseum.api.feed.dto.FeedDetailResponse;
 import com.sseumsseum.api.feed.dto.FeedResponse;
+import com.sseumsseum.api.feed.dto.HeartResponse;
 import com.sseumsseum.api.feed.entity.Comment;
-import com.sseumsseum.api.feed.repository.CommentHeartRepository;
+import com.sseumsseum.api.feed.entity.FeedHide;
+import com.sseumsseum.api.feed.entity.Heart;
 import com.sseumsseum.api.feed.repository.CommentRepository;
+import com.sseumsseum.api.feed.repository.FeedHideRepository;
 import com.sseumsseum.api.feed.repository.HeartRepository;
 import com.sseumsseum.api.ledger.entity.Ledger;
 import com.sseumsseum.api.ledger.entity.LedgerImage;
@@ -45,27 +49,27 @@ public class FeedService {
     private final LedgerImageRepository ledgerImageRepository;
     private final HeartRepository heartRepository;
     private final CommentRepository commentRepository;
-    private final CommentHeartRepository commentHeartRepository;
+    private final FeedHideRepository feedHideRepository;
     private final MemberRepository memberRepository;
 
     public List<FeedResponse> getFeeds(Long cursor, int size) {
-        LocalDateTime cursorDate = null;
+        Long currentMemberIdx = getCurrentMemberIdx();
 
+        LocalDateTime cursorDate = null;
         if (cursor != null)
             cursorDate = ledgerRepository.findById(cursor).map(Ledger::getDate).orElse(null);
 
         Pageable pageable = PageRequest.of(0, size);
-        List<Ledger> ledgers = ledgerRepository.findFeed(cursorDate, cursor, pageable);
+        List<Ledger> ledgers = ledgerRepository.findFeed(cursorDate, cursor, currentMemberIdx, pageable);
 
         if (ledgers.isEmpty())
             return List.of();
 
         List<Long> ledgerIdxList = ledgers.stream().map(Ledger::getIdx).collect(Collectors.toList());
-        Map<Long, Long> heartCountMap = toCountMap(heartRepository.countByLedgerIdxIn(ledgerIdxList));
+        Map<Long, Long> heartCountMap = toCountMap(heartRepository.countByTargetIdxIn(TargetType.LEDGER, ledgerIdxList));
         Map<Long, Long> commentCountMap = toCountMap(commentRepository.countByLedgerIdxIn(ledgerIdxList));
 
-        Long currentMemberIdx = getCurrentMemberIdx();
-        Set<Long> heartedLedgerIdxSet = new HashSet<>(heartRepository.findHeartedLedgerIds(currentMemberIdx, ledgerIdxList));
+        Set<Long> heartedLedgerIdxSet = new HashSet<>(heartRepository.findHeartedTargetIds(TargetType.LEDGER, currentMemberIdx, ledgerIdxList));
 
         Map<Long, List<String>> imageMap = ledgerImageRepository.findByLedgerImages(ledgerIdxList)
                 .stream().collect(Collectors.groupingBy(image -> image.getLedger().getIdx(), Collectors.mapping(LedgerImage::getImagePath, Collectors.toList())));
@@ -87,8 +91,8 @@ public class FeedService {
 
         List<String> images = ledgerImageRepository.findByLedgerImage(ledgerIdx).stream().map(LedgerImage::getImagePath).collect(Collectors.toList());
 
-        long heartCount = heartRepository.countByLedger(ledgerIdx);
-        boolean isHearted = heartRepository.existsHearted(ledgerIdx, currentMemberIdx);
+        long heartCount = heartRepository.countByTarget(TargetType.LEDGER, ledgerIdx);
+        boolean isHearted = heartRepository.existsHearted(TargetType.LEDGER, ledgerIdx, currentMemberIdx);
 
         List<Comment> allComments = commentRepository.findAllByLedgerId(ledgerIdx);
         List<CommentResponse> comments = buildCommentTree(allComments, currentMemberIdx);
@@ -141,6 +145,44 @@ public class FeedService {
     }
 
     @Transactional
+    public void hideFeed(Long ledgerIdx) {
+        Ledger ledger = ledgerRepository.findFeedDetail(ledgerIdx).orElseThrow(() -> new BusinessException(ErrorCode.FEED_NOT_FOUND));
+
+        Member member = getCurrentMember();
+
+        if (feedHideRepository.existsHidden(ledgerIdx, member.getIdx())) return;
+
+        feedHideRepository.save(FeedHide.builder().ledger(ledger).member(member).build());
+    }
+
+    @Transactional
+    public void unhideFeed(Long ledgerIdx) {
+        feedHideRepository.deleteHidden(ledgerIdx, getCurrentMemberIdx());
+    }
+
+    @Transactional
+    public HeartResponse likeFeed(Long ledgerIdx) {
+        ledgerRepository.findFeedDetail(ledgerIdx).orElseThrow(() -> new BusinessException(ErrorCode.FEED_NOT_FOUND));
+
+        Member member = getCurrentMember();
+        
+        if (!heartRepository.existsHearted(TargetType.LEDGER, ledgerIdx, member.getIdx()))
+            heartRepository.save(Heart.builder().tableType(TargetType.LEDGER).targetIdx(ledgerIdx).member(member).build());
+
+        return HeartResponse.of(ledgerIdx, heartRepository.countByTarget(TargetType.LEDGER, ledgerIdx), true);
+    }
+
+    @Transactional
+    public HeartResponse unlikeFeed(Long ledgerIdx) {
+        if (!ledgerRepository.existsByIdxAndIsDeletedFalse(ledgerIdx))
+            throw new BusinessException(ErrorCode.FEED_NOT_FOUND);
+
+        heartRepository.deleteHearted(TargetType.LEDGER, ledgerIdx, getCurrentMemberIdx());
+
+        return HeartResponse.of(ledgerIdx, heartRepository.countByTarget(TargetType.LEDGER, ledgerIdx), false);
+    }
+
+    @Transactional
     public void deleteComment(Long commentIdx) {
         Comment comment = commentRepository.findById(commentIdx)
                 .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
@@ -153,7 +195,7 @@ public class FeedService {
         List<Long> targetIdxList = new ArrayList<>(descendants.stream().map(Comment::getIdx).toList());
         targetIdxList.add(commentIdx);
 
-        commentHeartRepository.deleteByCommentIds(targetIdxList);
+        heartRepository.deleteByTargetIds(TargetType.COMMENT, targetIdxList);
 
         // 자식이 부모보다 먼저 삭제되어야 parent_idx FK 제약을 위반하지 않음
         Collections.reverse(descendants);
@@ -182,8 +224,8 @@ public class FeedService {
             return List.of();
 
         List<Long> commentIdxList = allComments.stream().map(Comment::getIdx).collect(Collectors.toList());
-        Map<Long, Long> commentHeartCountMap = toCountMap(commentHeartRepository.countByCommentIdxIn(commentIdxList));
-        Set<Long> heartedCommentIdxSet = new HashSet<>(commentHeartRepository.findHeartedCommentIds(currentMemberIdx, commentIdxList));
+        Map<Long, Long> commentHeartCountMap = toCountMap(heartRepository.countByTargetIdxIn(TargetType.COMMENT, commentIdxList));
+        Set<Long> heartedCommentIdxSet = new HashSet<>(heartRepository.findHeartedTargetIds(TargetType.COMMENT, currentMemberIdx, commentIdxList));
 
         Map<Long, List<Comment>> childrenByParentIdx = allComments.stream()
                 .filter(comment -> comment.getParentComment() != null)
@@ -191,20 +233,21 @@ public class FeedService {
 
         return allComments.stream()
                 .filter(comment -> comment.getParentComment() == null)
-                .map(comment -> toCommentResponse(comment, childrenByParentIdx, commentHeartCountMap, heartedCommentIdxSet))
+                .map(comment -> toCommentResponse(comment, childrenByParentIdx, commentHeartCountMap, heartedCommentIdxSet, currentMemberIdx))
                 .collect(Collectors.toList());
     }
 
     private CommentResponse toCommentResponse(Comment comment, Map<Long, List<Comment>> childrenByParentIdx,
-            Map<Long, Long> heartCountMap, Set<Long> heartedIdxSet) {
+            Map<Long, Long> heartCountMap, Set<Long> heartedIdxSet, Long currentMemberIdx) {
         List<CommentResponse> replies = childrenByParentIdx.getOrDefault(comment.getIdx(), List.of())
                 .stream()
-                .map(child -> toCommentResponse(child, childrenByParentIdx, heartCountMap, heartedIdxSet))
+                .map(child -> toCommentResponse(child, childrenByParentIdx, heartCountMap, heartedIdxSet, currentMemberIdx))
                 .collect(Collectors.toList());
 
         return CommentResponse.of(comment,
                 heartCountMap.getOrDefault(comment.getIdx(), 0L),
                 heartedIdxSet.contains(comment.getIdx()),
+                comment.getMember().getIdx().equals(currentMemberIdx),
                 replies);
     }
 

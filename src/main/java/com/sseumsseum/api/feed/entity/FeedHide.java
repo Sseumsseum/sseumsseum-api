@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
 
+import com.sseumsseum.api.ledger.entity.Ledger;
 import com.sseumsseum.api.member.entity.Member;
 
 import jakarta.persistence.Column;
@@ -23,27 +24,27 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "comment_heart", uniqueConstraints = {
-        @UniqueConstraint(columnNames = { "comment_idx", "user_idx" })
+@Table(name = "feed_hide", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_feed_hide", columnNames = { "user_idx", "ledger_idx" })
 })
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CommentHeart {
+public class FeedHide {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idx;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "comment_idx", nullable = false)
-    private Comment comment;
-
-    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_idx", nullable = false)
     private Member member;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ledger_idx", nullable = false)
+    private Ledger ledger;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

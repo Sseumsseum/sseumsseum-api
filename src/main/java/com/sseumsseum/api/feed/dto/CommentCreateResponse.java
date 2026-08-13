@@ -2,6 +2,7 @@ package com.sseumsseum.api.feed.dto;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sseumsseum.api.feed.entity.Comment;
 
 import lombok.AllArgsConstructor;
@@ -17,7 +18,13 @@ public class CommentCreateResponse {
     private String content;
     private FeedResponse.Writer writer;
     private Long heartCount;
+    private boolean isMine;
     private LocalDateTime createdAt;
+
+    @JsonProperty("isMine")
+    public boolean isMine() {
+        return isMine;
+    }
 
     public static CommentCreateResponse of(Comment comment) {
         return CommentCreateResponse.builder()
@@ -25,6 +32,7 @@ public class CommentCreateResponse {
                 .content(comment.getContent())
                 .writer(FeedResponse.Writer.from(comment.getMember()))
                 .heartCount(0L)
+                .isMine(true)
                 .createdAt(comment.getCreatedAt())
                 .build();
     }
